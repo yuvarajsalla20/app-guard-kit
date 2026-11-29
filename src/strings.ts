@@ -22,6 +22,9 @@ export interface GuardStrings {
   tooManyTitle: string;
   tooManyBody: string;
   signInAgain: string;
+  /** 3.0.0. Shown when this phone has no PIN for the signed-in person (e.g., restored from a backup). */
+  noPinHereTitle: string;
+  noPinHereBody: string;
   pinGone: string;
   // Setup
   setupTitle: string;
@@ -97,6 +100,8 @@ export const DEFAULT_STRINGS: GuardStrings = {
   tooManyTitle: 'Too Many Attempts',
   tooManyBody: 'For your security, please sign in again to set a new PIN. Your data is not affected.',
   signInAgain: 'Sign In Again',
+  noPinHereTitle: 'Sign In to Continue',
+  noPinHereBody: 'This phone does not have your PIN. For your security, please sign in again to set a new PIN. Your data is not affected.',
   pinGone: 'Please sign in again to set a new PIN.',
   setupTitle: 'Create a PIN',
   setupSubtitle: (n) => `Choose a ${n}-digit PIN. You will use it to unlock the app and to show amounts.`,

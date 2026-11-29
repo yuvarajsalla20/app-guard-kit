@@ -6,6 +6,8 @@ afterEach(() => vi.useRealTimers());
 /** A kit with user u1 who already set PIN 2580, starting locked. */
 async function lockedKit(options = {}) {
   const t = makeKit(options);
+  // Signed in while the app is open (not at launch), so setup is offered straight away.
+  await t.c.setUser(null);
   await t.c.setUser('u1');
   expect(t.c.getState().phase).toBe('setup');
   expect(await t.c.setPin('2580')).toBeNull();
@@ -121,6 +123,40 @@ describe('lock screen', () => {
     t.items.delete('appguard.u1.pin');
     expect(await t.c.unlockWithPin('2580')).toBe('reconfirm');
     expect(t.c.getState().reconfirmNeeded).toBe(true);
+  });
+});
+
+describe('signInBeforeNewPin (3.0.0)', () => {
+  it('a sign-in that came with the launch but no PIN on this phone must sign in again before setup', async () => {
+    const reconfirm = vi.fn(async () => true);
+    const t = makeKit({ reconfirm });
+    await t.c.setUser(undefined);
+    await t.c.setUser('u1');
+    expect(t.c.getState()).toMatchObject({ phase: 'locked', reconfirmNeeded: true, reconfirmReason: 'noPinHere' });
+    expect(await t.c.unlockWithPin('2580')).toBe('reconfirm');
+    expect(await t.c.forgotPin()).toBe(true);
+    expect(t.c.getState()).toMatchObject({ phase: 'setup', reconfirmNeeded: false, reconfirmReason: null });
+  });
+
+  it('a sign-in made while the app is open goes straight to setup', async () => {
+    const t = makeKit({ reconfirm: async () => true });
+    await t.c.setUser(null);
+    await t.c.setUser('u1');
+    expect(t.c.getState()).toMatchObject({ phase: 'setup', reconfirmNeeded: false });
+  });
+
+  it('is skipped when turned off, or when the app gives no way to sign in again', async () => {
+    const off = makeKit({ reconfirm: async () => true, signInBeforeNewPin: false });
+    await off.c.setUser('u1');
+    expect(off.c.getState().phase).toBe('setup');
+    const none = makeKit();
+    await none.c.setUser('u1');
+    expect(none.c.getState().phase).toBe('setup');
+  });
+
+  it('a person with a PIN is not affected', async () => {
+    const t = await lockedKit({ reconfirm: async () => true });
+    expect(t.c.getState()).toMatchObject({ phase: 'locked', reconfirmNeeded: false, reconfirmReason: null });
   });
 });
 

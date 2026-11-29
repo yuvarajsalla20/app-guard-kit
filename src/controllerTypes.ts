@@ -29,6 +29,8 @@ export interface GuardState {
   tries: TryState;
   /** Too many wrong PINs: only signing in again (`reconfirm`) gets back in. */
   reconfirmNeeded: boolean;
+  /** 3.0.0. Why signing in again is needed: too many wrong PINs, or no PIN on this phone at launch (`signInBeforeNewPin`). */
+  reconfirmReason: 'tries' | 'noPinHere' | null;
   /** Face ID was turned off because the phone's faces or fingerprints changed. */
   notice: 'biometricsChanged' | null;
 }

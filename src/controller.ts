@@ -18,6 +18,8 @@ export class GuardController {
   private idleTimer: ReturnType<typeof setTimeout> | null = null;
   /** A system sheet (Face ID, Apple sign-in) is up: iOS reports the app as inactive, which must not cover or lock. */
   private prompting = 0;
+  /** True until the first sign-in answer (signed in or out) arrives: a person already signed in then came with the launch. */
+  private firstAnswer = true;
   private readonly now: () => number;
   private readonly vault: GuardVault;
 
@@ -34,6 +36,7 @@ export class GuardController {
       setupCancellable: false,
       tries: NO_TRIES,
       reconfirmNeeded: false,
+      reconfirmReason: null,
       notice: null,
     };
   }
@@ -89,6 +92,8 @@ export class GuardController {
       this.set({ phase: 'starting', revealed: false, offerBiometrics: false, notice: null });
       return;
     }
+    const atLaunch = this.firstAnswer && userId !== null;
+    this.firstAnswer = false;
     try {
       const last = await this.vault.lastUser();
       if (gen !== this.generation) return;
@@ -96,7 +101,7 @@ export class GuardController {
       if (userId === null) {
         if (last) await this.vault.forgetUser();
         if (gen !== this.generation) return;
-        this.set({ phase: 'off', revealed: false, offerBiometrics: false, reconfirmNeeded: false, tries: NO_TRIES, notice: null, settings: defaultSettings(this.config) });
+        this.set({ phase: 'off', revealed: false, offerBiometrics: false, reconfirmNeeded: false, reconfirmReason: null, tries: NO_TRIES, notice: null, settings: defaultSettings(this.config) });
         return;
       }
       if (last !== userId) await this.vault.rememberUser(userId);
@@ -109,12 +114,16 @@ export class GuardController {
       if (gen !== this.generation) return;
       const settings = parseSettings(rawSettings, this.config);
       const tries = settle(parseTries(rawTries), this.now());
-      const reconfirmNeeded = mustReconfirm(tries, this.config.limits);
+      const tooMany = mustReconfirm(tries, this.config.limits);
+      // A sign-in that came with the launch, but no PIN here: sign in again first (signInBeforeNewPin).
+      const noPinHere = !pin && !tooMany && atLaunch && this.config.signInBeforeNewPin && !!this.deps.reconfirm;
+      const reconfirmNeeded = tooMany || noPinHere;
+      const reconfirmReason = tooMany ? 'tries' : noPinHere ? 'noPinHere' : null;
       let phase: Phase;
       if (!settings.lock) phase = 'off';
       else if (!pin) phase = reconfirmNeeded ? 'locked' : 'setup';
       else phase = 'locked';
-      this.set({ phase, settings, tries, reconfirmNeeded, biometricKind, revealed: false, offerBiometrics: false, setupCancellable: false, notice: null });
+      this.set({ phase, settings, tries, reconfirmNeeded, reconfirmReason, biometricKind, revealed: false, offerBiometrics: false, setupCancellable: false, notice: null });
     } catch (e) {
       if (gen !== this.generation) return;
       this.report('load', e);
@@ -129,7 +138,7 @@ export class GuardController {
     this.clearIdle();
     if (id) await this.vault.remove(id, ALL_ITEMS);
     await this.vault.forgetUser().catch((e) => this.report('wipe', e));
-    this.set({ phase: 'off', revealed: false, tries: NO_TRIES, reconfirmNeeded: false, offerBiometrics: false, settings: defaultSettings(this.config) });
+    this.set({ phase: 'off', revealed: false, tries: NO_TRIES, reconfirmNeeded: false, reconfirmReason: null, offerBiometrics: false, settings: defaultSettings(this.config) });
   };
 
   // ── PIN ──────────────────────────────────────────────────────────────────
@@ -152,6 +161,7 @@ export class GuardController {
         settings,
         tries: NO_TRIES,
         reconfirmNeeded: false,
+        reconfirmReason: null,
         setupCancellable: false,
         offerBiometrics: !!this.state.biometricKind && !settings.biometrics,
       });
@@ -202,7 +212,7 @@ export class GuardController {
     }
     if (!record) {
       // The saved PIN is gone, so nothing can be checked: only signing in again can open the app.
-      this.set({ reconfirmNeeded: true, phase: this.state.phase === 'off' ? 'off' : 'locked', revealed: false });
+      this.set({ reconfirmNeeded: true, reconfirmReason: 'noPinHere', phase: this.state.phase === 'off' ? 'off' : 'locked', revealed: false });
       return 'reconfirm';
     }
     await new Promise((r) => setTimeout(r, 0)); // let the screen show it is checking before the hashing work
@@ -215,7 +225,7 @@ export class GuardController {
     await this.saveTries(next).catch((e) => this.report('saveTries', e));
     if (mustReconfirm(next, this.config.limits)) {
       this.clearIdle();
-      this.set({ tries: next, reconfirmNeeded: true, phase: 'locked', revealed: false });
+      this.set({ tries: next, reconfirmNeeded: true, reconfirmReason: 'tries', phase: 'locked', revealed: false });
       return 'reconfirm';
     }
     this.set({ tries: next });
@@ -351,7 +361,7 @@ export class GuardController {
     await this.vault.remove(this.userId, ['pin', 'tries', 'bio']);
     const settings = { ...this.state.settings, biometrics: false, lock: true };
     await this.saveSettings(settings).catch((e) => this.report('saveSettings', e));
-    this.set({ phase: 'setup', setupCancellable: false, settings, tries: NO_TRIES, reconfirmNeeded: false, revealed: false, notice: null });
+    this.set({ phase: 'setup', setupCancellable: false, settings, tries: NO_TRIES, reconfirmNeeded: false, reconfirmReason: null, revealed: false, notice: null });
     return true;
   };
 
