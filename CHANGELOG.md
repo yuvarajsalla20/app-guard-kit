@@ -2,6 +2,14 @@
 
 Upgrade notes for app-guard-kit, newest first. Each version is tagged in git (`v1.0.0`).
 
+## 3.0.0
+
+One visible change, on by default. When the app opens with someone already signed in but this phone has no PIN for them (e.g., a phone restored from another phone's backup, where the sign-in comes back but the Keychain PIN does not), the lock screen now asks them to sign in again (`reconfirm`) before a new PIN is set, with the new words `noPinHereTitle` and `noPinHereBody`. Before, the PIN setup screen was shown, so a copied sign-in alone could set a new PIN and get in. A sign-in made while the app is open still goes straight to setup. A saved PIN that disappears while the app is open also uses the new words.
+
+- New option `signInBeforeNewPin` (default true). `false` keeps the old behaviour. Apps that pass no `reconfirm` keep the old behaviour too.
+- New state field `reconfirmReason`: `'tries'`, `'noPinHere'` or null.
+- Upgrade: repin to the v3.0.0 tag. No code change is needed. A person who signed in but closed the app before setting a PIN signs in once more at the next launch.
+
 ## 2.2.0
 
 Nothing breaks. The provider keeps inline theme, brand and component objects steady with app-core-kit's single copy of `useShallowStable` (`app-core-kit/shared`), so the kits no longer carry copies that drift apart. New peer dependency: app-core-kit 1.11.0 or later, which every app on the kits already installs.

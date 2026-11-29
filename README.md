@@ -2,7 +2,7 @@
 
 Keeps a signed-in app **locked on the device**: Face ID / Touch ID with a PIN fallback when the app opens or comes back from the background, a PIN that is set up and changed on the phone, **hidden amounts** that are revealed only after the PIN and hide again on their own, and a way to reset a forgotten PIN. For React Native / Expo apps (iOS first). Nothing in it is specific to any one app.
 
-**Current version: 2.2.0** (tag `v2.2.0`). The open choices were decided by the owner on 2026-11-16; see [Decisions](#decisions). The full release history is in [CHANGELOG.md](CHANGELOG.md).
+**Current version: 3.0.0** (tag `v3.0.0`). The open choices were decided by the owner on 2026-11-16; see [Decisions](#decisions). The full release history is in [CHANGELOG.md](CHANGELOG.md).
 
 Part of the shared kits:
 [app-core-kit](https://github.com/yuvarajsalla20/app-core-kit) ·
@@ -155,6 +155,8 @@ The person must prove who they are before setting a new PIN. Two ways were consi
 
 A reset clears the old PIN and the Face ID setting, and the amounts stay hidden.
 
+**No PIN on this phone at launch (3.0.0).** When the app opens with someone already signed in but this phone has no PIN for them, the lock screen says "Sign In to Continue" and the person signs in again (`reconfirm`) before setting a new PIN. This covers a phone restored from another phone's backup, where the sign-in comes back but the Keychain PIN does not, so a copied sign-in alone never gets in. A sign-in made while the app is open goes straight to setup, as before. It needs `reconfirm`; without it, setup is shown as before. Turn it off with `signInBeforeNewPin: false`. `state.reconfirmReason` says why signing in again is needed: `'tries'` or `'noPinHere'`.
+
 ## Where things are stored
 
 | What | Where | Leaves the phone? |
@@ -174,14 +176,14 @@ Pinned like every kit: full commit SHA of a release tag, with the tag in `kitVer
 ```jsonc
 // package.json of the app
 "dependencies": {
-  "app-guard-kit": "git+https://github.com/yuvarajsalla20/app-guard-kit.git#<full SHA of v2.2.0>"
+  "app-guard-kit": "git+https://github.com/yuvarajsalla20/app-guard-kit.git#<full SHA of v3.0.0>"
 },
 "kitVersions": {
-  "app-guard-kit": "v2.2.0"
+  "app-guard-kit": "v3.0.0"
 }
 ```
 
-Find a SHA with `git ls-remote https://github.com/yuvarajsalla20/app-guard-kit refs/tags/v2.2.0`. Use `git+https`, never `git+ssh`.
+Find a SHA with `git ls-remote https://github.com/yuvarajsalla20/app-guard-kit refs/tags/v3.0.0`. Use `git+https`, never `git+ssh`.
 
 **Peer dependencies** (install with `npx expo install`):
 

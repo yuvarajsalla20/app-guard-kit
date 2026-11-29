@@ -38,6 +38,13 @@ export interface GuardConfig {
    * False: amounts hide only while the lock is on, and the eye is not drawn while it is off (for apps where the lock is optional).
    */
   hideAmountsWithoutLock: boolean;
+  /**
+   * 3.0.0. When the app opens with someone already signed in but this phone has no PIN for them (e.g., a phone
+   * restored from another phone's backup, where the sign-in came back but the Keychain PIN did not), they must sign in
+   * again (`reconfirm`) before a new PIN is set, so a copied sign-in alone never gets in. A sign-in made while the app
+   * is open goes straight to setup, as before. Needs `reconfirm`; without it, setup is shown as before. Default true.
+   */
+  signInBeforeNewPin: boolean;
 }
 
 export const DEFAULT_CONFIG: GuardConfig = {
@@ -54,6 +61,7 @@ export const DEFAULT_CONFIG: GuardConfig = {
   limits: DEFAULT_LIMITS,
   blockScreenshotsWhenRevealed: false,
   hideAmountsWithoutLock: true,
+  signInBeforeNewPin: true,
 };
 
 const whole = (n: unknown, fallback: number, min: number, max: number) =>
@@ -87,6 +95,7 @@ export function normalizeConfig(input: Partial<GuardConfig> = {}): GuardConfig {
     limits,
     blockScreenshotsWhenRevealed: c.blockScreenshotsWhenRevealed === true,
     hideAmountsWithoutLock: c.hideAmountsWithoutLock !== false,
+    signInBeforeNewPin: c.signInBeforeNewPin !== false,
   };
 }
 

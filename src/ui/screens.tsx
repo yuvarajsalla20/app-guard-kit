@@ -34,11 +34,12 @@ export function LockScreen() {
   const forgot = controller.canReconfirm() ? <TextButton label={strings.forgotPin} onPress={() => void controller.forgotPin()} /> : null;
 
   if (state.reconfirmNeeded) {
+    const noPinHere = state.reconfirmReason === 'noPinHere';
     return (
       <GuardSurface>
         {header}
-        <components.Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{strings.tooManyTitle}</components.Text>
-        <components.Text style={[styles.body, { color: theme.muted }]}>{strings.tooManyBody}</components.Text>
+        <components.Text accessibilityRole="header" style={[styles.title, { color: theme.text }]}>{noPinHere ? strings.noPinHereTitle : strings.tooManyTitle}</components.Text>
+        <components.Text style={[styles.body, { color: theme.muted }]}>{noPinHere ? strings.noPinHereBody : strings.tooManyBody}</components.Text>
         {controller.canReconfirm() ? <TextButton strong label={strings.signInAgain} onPress={() => void controller.forgotPin()} /> : null}
       </GuardSurface>
     );
